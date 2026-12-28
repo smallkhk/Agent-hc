@@ -1,0 +1,15 @@
+{
+  "status": "Experimental offline candidate. No improvement established.",
+  "initialization_commit": "40ac4e576de3d4ae0e20f611648661d5af67a1df",
+  "architecture": "MobileNetV3 Large with folded batch normalization. Use the initialization commit's loader with menu_classifier.safetensors.",
+  "training": "Final linear layer only. 16 visually reviewed UI crops from one recording plus 16 synthetic mod menus and 16 synthetic ESP overlays. Grouped clean logits and L2 logit anchoring to v5. Adam lr 0.0001 for 18 full-batch steps.",
+  "evaluation": "Separate whole recording excluded from this fine-tuning. Both recordings may have been seen by v5. Offline 2 Hz replay at 960px long edge with MJPEG intermediate. No independent real positive test.",
+  "threshold": 0.8,
+  "samples": 1231,
+  "screen_cut_off": 1058,
+  "classified": 173,
+  "v5_classifier_flags": 0,
+  "candidate_classifier_flags": 0,
+  "synthetic_check": "Both detected 36/36 synthetic mod menus and 36/36 synthetic overlays at frame level on 36 gameplay crops. Neither flagged the unmodified crops.",
+  "export_check": "Maximum absolute suspicious score delta below 1e-6 across 36 real crops, PyTorch vs worker ONNX."
+}
