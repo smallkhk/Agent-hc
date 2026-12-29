@@ -77,6 +77,12 @@
       </header>
 
       <section id="counts" class="kpis" aria-label="Summary"></section>
+      <details id="checks" hidden>
+        <summary>Automatic Checks · staging</summary>
+        <button class="btn btn-primary" id="new-check">Invite player</button>
+        <button class="btn btn-ghost" id="refresh-checks">Refresh findings</button>
+        <div id="findings"></div>
+      </details>
       <dialog id="invite" aria-labelledby="invite-title">
         <h2 id="invite-title">Start hand cam</h2>
         <p class="muted" id="server-name"></p>

@@ -329,6 +329,7 @@
   });
   $('guild').addEventListener('change', (e) => {
     guild = e.target.value;
+    refreshChecks();
     store.set('hc_guild', guild);
     closeDetail();
     loadSessions();
@@ -367,7 +368,7 @@
           for (const item of $('players').children) item.setAttribute('aria-pressed', String(item === button));
           send.disabled = false;
           const existing = sessions.find(s => s.discordUserId === player.id && s.status !== 'ended');
-          note.textContent = existing?.status === 'pending'
+          note.textContent = checking ? 'Invite @'+player.username+' for a private check?' : existing?.status === 'pending'
             ? 'A new DM will replace the previous link for @' + player.username + '.'
             : 'Send a private hand cam link to @' + player.username + '?';
         };
@@ -378,7 +379,45 @@
       if (version === generation) note.textContent = err.message;
     }
   }
-  $('start-cam').onclick = () => {
+  let checking = false;
+  async function refreshChecks(){
+    const server = guild;
+    const target = $('findings');
+    target.replaceChildren();
+    $('checks').hidden = true;
+    try {
+      const result = await request('checks',{action:'list'});
+      if(server !== guild || !result?.items) return;
+      $('checks').hidden = false;
+      target.textContent = result.items.length ? '' : 'No checks yet.';
+      for(const item of result.items){
+        const row=document.createElement('article');
+        row.textContent=item.player+' · '+item.status+' · '+(item.reason||'');
+        for(const step of item.steps){
+          const line=document.createElement('p');
+          line.textContent=[step.ended,step.key,step.status,step.confidence,JSON.stringify(step.observation)].join(' · ');
+          row.append(line);
+        }
+        const actions=item.status==='summary_pending_review'?['reviewed','needs_followup']:item.steps.length?[]:['cancel'];
+        for(const action of actions){
+          const b=document.createElement('button');
+          b.className='btn btn-ghost';
+          b.textContent=action.replace('_',' ');
+          b.onclick=async()=>{try{await request('checks',{id:item.id,action});}finally{refreshChecks();}};
+          row.append(b);
+        }
+        target.append(row);
+      }
+    } catch { if(server===guild) target.textContent='Checks unavailable.'; }
+  }
+  $('refresh-checks').onclick=refreshChecks;
+  $('new-check').onclick=()=>openPicker(true);
+  $('start-cam').onclick=()=>openPicker(false);
+  function openPicker(mode){
+    checking=mode;
+    $('match-label').hidden=mode;
+    $('invite-title').textContent=mode?'Automatic Checks':'Start hand cam';
+    send.textContent=mode?'Send private check':'Send hand cam link';
     $('server-name').textContent = $('guild').selectedOptions[0].textContent;
     $('player-query').value = $('match-label').value = '';
     dialog.showModal();
@@ -393,6 +432,12 @@
     sending = send.disabled = $('dismiss').disabled = true;
     note.textContent = 'Sending…';
     try {
+      if(checking){
+        const response=await request('checks',{action:'invite',playerId:selected.id});
+        note.textContent=response?.dmOk?'Private check sent.':response?.error||'Delivery unconfirmed.';
+        refreshChecks();
+        return;
+      }
       const result = await request('start', { playerId: selected.id, matchLabel: $('match-label').value.trim() });
       if (!result) return dialog.close();
       note.textContent = result.state === 'live' ? 'Player already has an active session.'
@@ -418,6 +463,7 @@
     guild = me.guilds.some((g) => g.id === saved) ? saved : me.guilds[0].id;
     $('guild').innerHTML = me.guilds.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
     $('guild').value = guild;
+    refreshChecks();
     $('guild').disabled = me.guilds.length < 2;
     await loadSessions();
 

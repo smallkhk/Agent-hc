@@ -1,3 +1,5 @@
+import {mountChecks} from "./routes/checks.js";
+import * as checks from "./lib/checkInvite.js";
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +43,7 @@ if (dashboardEnabled()) {
   app.get('/auth/login', login);
   app.get('/auth/callback', callback);
   app.get('/auth/logout', logout);
+  if (process.env.CHECKS_STAGING === "1") mountChecks(app,adminRouter,checks);
   app.use('/admin', adminRouter);
 } else {
   console.warn('admin dashboard off: set DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and SESSION_SECRET');
