@@ -229,3 +229,19 @@ svg.i, .i { width: 18px; height: 18px; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Match the default Ranger theme to the broadcast interface. */
+:root, :root[data-theme="ranger"] {
+  --bg:#090a0d; --bg-2:#101115; --surface:#16171c; --surface-2:#202127;
+  --surface-3:#2d3036; --text:#fafafa; --text-2:#dedee2; --muted:#aaadb7;
+  --accent:#dafa22; --accent-ink:#101200; --accent-2:#f5ffad;
+  --line:#ffffff20; --line-2:#ffffff40; --photo-tint:#08090b52;
+  --radius:14px; --radius-sm:9px;
+}
+.brand-name { font-style:italic; letter-spacing:-.02em; font-size:1.65rem; }
+.brand-mark:not(.has-logo) { background:none; color:var(--accent); box-shadow:none; position:relative; }
+.brand-mark:not(.has-logo) svg { width:100%; height:100%; }
+.brand-mark:not(.has-logo)::after {
+  content:"H"; position:absolute; background:var(--bg); font:italic 950 19px/1 sans-serif;
+}
+.btn { clip-path:none; }

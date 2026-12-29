@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#15190f">
+  <meta name="theme-color" content="#090a0d">
   <title>Hand Cam</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="cam.css">
@@ -37,8 +37,11 @@
       </header>
       <div class="hero-copy">
         <p class="label eyebrow">Hand cam check</p>
-        <h1 class="display" id="hello">Go live</h1>
-        <p class="lead">Your lobby needs eyes on your hands and your whole game screen for the full match.</p>
+        <h1 class="display" id="hello">Camera setup</h1>
+        <p class="lead">Keep both hands and the full game screen in view.</p>
+        <div class="framing"><video id="local-check" muted autoplay playsinline hidden></video></div>
+        <button type="button" id="check-camera" class="btn btn-ghost">Preview camera</button>
+        <p class="fine" id="check-note" role="status">Example framing. Preview stays on this device.</p>
       </div>
     </section>
 
@@ -49,7 +52,7 @@
         <li><svg class="i"><use href="/art/icons.svg#ti-refresh"/></svg>Auto-reconnect</li>
       </ul>
 
-      <h2 class="label section-title">Briefing</h2>
+      <details><summary>Setup instructions</summary>
       <ol class="steps">
         <li class="step">
           <span class="step-no">01</span>
@@ -66,7 +69,7 @@
           <div><b>Hold position</b><span>Plug the device in and keep this page open until the match ends.</span></div>
           <svg class="i"><use href="/art/icons.svg#ti-bolt"/></svg>
         </li>
-      </ol>
+      </ol></details>
 
       <fieldset class="quality">
         <legend class="label section-title">Video quality</legend>

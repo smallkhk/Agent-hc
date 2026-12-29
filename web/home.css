@@ -111,3 +111,31 @@ h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.05em;
   .hero-cta .btn { flex: 1 1 100%; }
   .footer-links { margin-left: 0; }
 }
+
+.hero.photo { background:var(--bg); min-height:0; display:block; }
+.hero.photo::after { display:none; }
+.hero-inner { padding:clamp(44px,6vw,96px) 20px 0; width:min(1360px,100%); }
+.hero h1 { font-size:clamp(64px,9vw,138px); line-height:.94; letter-spacing:-.035em; }
+.hero .lead { max-width:min(35ch,39%); font-size:clamp(17px,1.6vw,23px); }
+.shot, .framing {
+  position:relative; aspect-ratio:3/2; background:center/cover url('/art/handcam.webp');
+}
+.shot { position:absolute; width:58%; top:6%; right:0; mask-image:linear-gradient(90deg,transparent,#000 12%,#000 92%,transparent); }
+.shot::after, .framing::after {
+  content:""; position:absolute; inset:16% 13%; border:5px solid var(--accent);
+  clip-path:polygon(0 0,7% 0,7% 14%,93% 14%,93% 0,100% 0,100% 14%,94% 14%,94% 86%,100% 86%,100% 100%,93% 100%,93% 86%,7% 86%,7% 100%,0 100%,0 86%,6% 86%,6% 14%,0 14%);
+}
+.hero-cta [data-discord] { order:-1; background:var(--accent); color:var(--accent-ink); }
+.hero-cta:has([data-discord]:not([hidden])) .btn-primary { background:none; color:var(--text); text-decoration:underline; box-shadow:none; }
+.hero-facts { position:relative; justify-content:space-around; padding:30px 0; border-block:1px solid var(--line-2); margin-top:6vw; }
+.hero-facts li { font-size:clamp(16px,1.6vw,24px); font-weight:700; counter-increment:step; }
+.hero-facts li::before { content:"0" counter(step); color:var(--accent); font-style:italic; }
+.hero-facts .i { order:-1; width:1.5em; height:1.5em; }
+@media(max-width:760px) {
+  .hero-inner { padding-top:28px; }
+  .hero h1 { font-size:20vw; }
+  .shot { position:relative; width:100%; }
+  .hero .lead { max-width:none; }
+  .hero-cta .btn { flex:1 1 100%; }
+  .hero-facts { display:grid; justify-content:start; }
+}

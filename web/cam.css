@@ -31,9 +31,9 @@
 .quality { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
 .quality legend { padding: 0; margin-bottom: 10px; }
 
-/* Primary action pinned to the bottom of the screen on phones */
+/* Primary action after quality selection */
 .cta-bar {
-  position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  margin: 0 -16px; padding: 14px 16px max(14px, env(safe-area-inset-bottom));
   display: grid; gap: 8px; background: linear-gradient(180deg, transparent, var(--bg) 22%);
 }
 .cta-bar .fine { text-align: center; }
@@ -134,3 +134,32 @@
 .blocked h1 { margin: 6px 0 0; font-size: 2.4rem; }
 .blocked p { margin: 0; color: var(--text-2); max-width: 34ch; }
 .blocked .btn { margin-top: 10px; }
+.framing {
+  position:relative; aspect-ratio:3/2; background:center/cover url('/art/handcam.webp');
+}
+.framing::after {
+  content:""; position:absolute; inset:16% 13%; border:5px solid var(--accent);
+  clip-path:polygon(0 0,7% 0,7% 14%,93% 14%,93% 0,100% 0,100% 14%,94% 14%,94% 86%,100% 86%,100% 100%,93% 100%,93% 86%,7% 86%,7% 100%,0 100%,0 86%,6% 86%,6% 14%,0 14%);
+}
+.setup-hero.photo { background:var(--bg); min-height:0; justify-content:flex-start; }
+.setup-hero.photo::after { display:none; }
+.hero-copy { padding-top:24px; margin:auto; width:100%; overflow-wrap:anywhere; }
+.hero-copy h1 { font-size:clamp(36px,9vw,60px); }
+.framing { margin:16px 0 8px; border-radius:16px; overflow:hidden; }
+#local-check { width:100%; height:100%; object-fit:contain; background:#000; }
+#check-camera { border:1px solid var(--line-2); }
+#check-note { margin-top:8px; }
+.setup-body { width:100%; margin:auto; }
+summary { cursor:pointer; padding:8px 0; }
+
+.cta-bar { position:static; padding-top:0; }
+#res { grid-auto-flow:row; gap:8px; box-shadow:none; overflow:visible; }
+#res label { box-shadow:none; }
+#res span {
+  display:flex; gap:10px; align-items:center; border-radius:10px; padding:12px;
+  box-shadow:inset 0 0 0 1px var(--line-2);
+}
+#res span::before { content:""; width:14px; height:14px; border:2px solid var(--muted); border-radius:50%; }
+#res small { margin-left:auto; color:var(--text-2); }
+#res input:checked + span { box-shadow:inset 0 0 0 2px var(--accent); }
+#res input:checked + span::before { background:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 3px var(--bg); }

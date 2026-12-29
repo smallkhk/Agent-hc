@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#15190f">
+  <meta name="theme-color" content="#090a0d">
   <title>Admin Console</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="admin.css">
@@ -77,11 +77,16 @@
 
       <section id="counts" class="kpis" aria-label="Summary"></section>
 
+      <div class="monitor">
+      <div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty" hidden>
         <svg class="empty-icon"><use href="/art/icons.svg#ti-binoculars"/></svg>
         <h2 class="display">No hand cams here</h2>
         <p class="muted">Start one in Discord with <code>/handcam start @player</code> or <code>/handcam lobby start</code>.</p>
+      </div>
+      </div>
+      <aside class="reviews"><h2>Review queue</h2><div id="queue"></div></aside>
       </div>
     </main>
   </div>

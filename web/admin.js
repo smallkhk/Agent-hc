@@ -110,7 +110,16 @@
   function renderGrid() {
     const count = (f) => sessions.filter(FILTERS[f]).length;
     const live = sessions.filter((s) => s.status === 'live').length;
-    const flagged = sessions.filter((s) => s.status !== 'ended' && Number(s.openViolations)).length;
+    const pendingReview = sessions.filter(FILTERS.flagged)
+      .sort((a, b) => Number(b.openViolations) - Number(a.openViolations));
+    const flagged = pendingReview.length;
+    $('queue').innerHTML = pendingReview.map((s) => {
+      const counts = [Number(s.openViolations) && plural(s.openViolations, 'violation'),
+        Number(s.openWarnings) && plural(s.openWarnings, 'warning')].filter(Boolean);
+      return `<button type="button" data-id="${Number(s.id)}">
+        <strong>${esc(playerName(s))}</strong>
+        <span>${counts.join(' · ')}</span><b>Review session →</b></button>`;
+    }).join('') || '<p class="muted">No open alerts in active sessions.</p>';
     const waiting = count('pending');
     const alerts = sessions.reduce((n, s) => n + Number(s.alerts || 0), 0);
     const kpi = (cls, iconName, label, value, note) =>
@@ -118,7 +127,7 @@
       `<b class="num">${value}</b><span class="kpi-note">${note}</span></div>`;
     $('counts').innerHTML =
       kpi('live', 'broadcast', 'Live now', live, live ? 'Streaming to the AI' : 'No cams streaming') +
-      kpi(flagged ? 'bad' : '', 'alert-triangle', 'Flagged', flagged, flagged ? 'Open violations to review' : 'Nothing to review') +
+      kpi(flagged ? 'bad' : '', 'alert-triangle', 'Flagged', flagged, flagged ? 'Sessions to review' : 'Nothing to review') +
       kpi('', 'hourglass', 'Waiting', waiting, 'Links not opened yet') +
       kpi('', 'flag', 'Alerts', alerts, 'Across listed sessions');
     $('page-title').textContent = PAGES[filter][0];
@@ -282,6 +291,10 @@
 
   // --- wiring -------------------------------------------------------------------------------
 
+  $('queue').addEventListener('click', (e) => {
+    const row = e.target.closest('button[data-id]');
+    if (row) openDetail(Number(row.dataset.id));
+  });
   $('grid').addEventListener('click', (e) => {
     const card = e.target.closest('.card');
     if (card) openDetail(Number(card.dataset.id));

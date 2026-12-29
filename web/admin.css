@@ -205,3 +205,29 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
   .drawer-actions { padding-left: 18px; }
   .drawer-title h2 { font-size: 1.45rem; }
 }
+
+.login-photo.photo { --photo:url('/art/handcam.webp'); background-position:center; }
+.page-head.photo { background:var(--bg); padding-top:24px; }
+.page-head.photo::after { display:none; }
+.tab.active, .tab.active .i { background:var(--accent); color:var(--accent-ink); }
+.monitor { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); align-items:start; }
+.monitor .grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,278px),1fr)); }
+.reviews { padding:18px; border:1px solid var(--line-2); border-radius:var(--radius); }
+.reviews h2 { margin:0 0 14px; }
+#queue { display:grid; gap:12px; }
+#queue button {
+  display:grid; gap:8px; padding:14px; text-align:left; font:inherit; color:var(--text);
+  background:var(--surface); border:1px solid var(--line-2); border-radius:10px;
+  cursor:pointer; overflow-wrap:anywhere;
+}
+#queue button:hover { border-color:var(--accent); }
+#queue span { color:#ffd65f; font-size:.9rem; }
+#queue b { color:var(--accent); }
+@media(min-width:1190px) {
+  .monitor { grid-template-columns:minmax(0,1fr) minmax(260px,29%); }
+  .reviews { position:sticky; top:16px; max-height:90vh; overflow:auto; }
+}
+@media(max-width:1189px) {
+  .reviews { grid-row:1; max-height:230px; overflow:auto; }
+  .reviews:not(:has(button)) { display:none; }
+}

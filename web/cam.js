@@ -300,8 +300,35 @@
     if (room?.state === 'connected') await publish();
   }
 
+  const check = $('check-camera');
+  const local = $('local-check');
+  function stopPreview() {
+    local.srcObject?.getTracks().forEach((item) => item.stop());
+    local.srcObject = null;
+    local.hidden = true;
+    check.textContent = 'Preview camera';
+    $('check-note').textContent = 'Example framing. Preview stays on this device.';
+  }
+  window.addEventListener('pagehide', stopPreview);
+  check.addEventListener('click', async () => {
+    if (local.srcObject) return stopPreview();
+    check.disabled = $('go').disabled = true;
+    try {
+      local.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+      if ($('start').hidden || document.hidden) return stopPreview();
+      local.hidden = false;
+      check.textContent = 'Close preview';
+      $('check-note').textContent = 'Local preview only. Check that all four corners are visible.';
+    } catch {
+      $('check-note').textContent = 'Allow camera access to preview your setup.';
+    } finally {
+      check.disabled = $('go').disabled = false;
+    }
+  });
+
   $('go').addEventListener('click', async () => {
     $('go').disabled = true;
+    stopPreview();
     unlockAudio();
     res = radios().find((r) => r.checked)?.value || '480p';
     store.set('hc_res', res);
@@ -381,7 +408,7 @@
     }).catch(() => null);
     const info = await r?.json().catch(() => null);
     if (!info) return;
-    if (BLOCKED[info.state]) return showCode(info.state);
+    if (BLOCKED[info.state]) { stopPreview(); return showCode(info.state); }
     if (info.playerName) {
       const h = $('hello');
       h.textContent = 'Ready, ';
