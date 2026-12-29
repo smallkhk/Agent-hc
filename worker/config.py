@@ -35,6 +35,7 @@ class Config:
     loop_match_run: int
     menu_model: Path
     menu_shadow: bool
+    text_shadow: bool
     text_enabled: bool
     text_every_sec: float
     llm_enabled: bool
@@ -76,6 +77,7 @@ def load() -> Config:
         # Shadow mode: menu flags are stored as info events (no alert) until the model is trusted.
         menu_shadow=_env("MENU_SHADOW", "true").lower() != "false",
         # Offline OCR for cheat words / TestFlight / a second CODM app on screen.
+        text_shadow=_env("TEXT_SHADOW", "false").lower() == "true",
         text_enabled=_env("TEXT_READING", "true").lower() != "false",
         text_every_sec=_float("TEXT_EVERY_SEC", 10),
         llm_enabled=_env("LLM_SECOND_OPINION", "false").lower() == "true",

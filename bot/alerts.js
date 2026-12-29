@@ -67,10 +67,11 @@ async function storedFile(rel) {
 
 export async function alertMessage(e) {
   const violation = e.severity === 'violation';
+  const title = e.type === 'cheat_text' ? '🔎 Review needed' : (violation ? '❌ Violation' : '⚠️ Warning');
   const ts = Math.floor(new Date(e.ts).getTime() / 1000);
   const embed = new EmbedBuilder()
     .setColor(violation ? COLORS.bad : COLORS.warn)
-    .setTitle(`${violation ? '❌ Violation' : '⚠️ Warning'}: ${RULE_TEXT[e.type] ?? e.type}`)
+    .setTitle(`${title}: ${RULE_TEXT[e.type] ?? e.type}`)
     .addFields(
       { name: 'Player', value: `<@${e.discordUserId}>`, inline: true },
       { name: 'Match', value: e.matchLabel || '—', inline: true },

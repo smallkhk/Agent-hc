@@ -383,7 +383,7 @@ class SessionWatcher:
                     continue
                 self.last_text_event[f.type] = now
                 if f.type == text_mod.CHEAT_TEXT:
-                    severity = "info" if self.cfg.menu_shadow else "violation"
+                    severity = "info" if self.cfg.text_shadow else "violation"
                 else:
                     severity = "warning"
                 await self._emit([Event(f.type, severity, None, f.detail())], flat, save_frame=True, outline=False)
