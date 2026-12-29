@@ -1,3 +1,4 @@
+import { askBot } from '../lib/bus.js';
 // Admin dashboard API. Every route is limited to the servers the logged-in admin manages.
 import path from 'node:path';
 import { Router } from 'express';
@@ -142,3 +143,27 @@ adminRouter.get(/^\/media\/(frames|clips|recordings)\/(\d+)\/([\w.-]+\.(?:jpg|mp
     next(err);
   }
 });
+
+const discordId = z.string().regex(/^\d{17,20}$/);
+const picker = z.object({
+  guildId: discordId,
+  after: discordId.optional(),
+  query: z.string().trim().max(64).optional(),
+});
+const invite = picker.extend({
+  playerId: discordId,
+  matchLabel: z.string().trim().max(100).optional(),
+});
+for (const [path, schema] of [['players', picker], ['start', invite]]) {
+  adminRouter.post('/api/' + path, async (req, res) => {
+    const input = schema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: 'Invalid player or channel.' });
+    if (!req.adminGuilds.has(input.data.guildId)) return res.status(403).json({ error: 'Forbidden.' });
+    try {
+      const result = await askBot({ ...input.data, adminId: req.admin.uid });
+      res.status(result.error ? 400 : 200).json(result);
+    } catch {
+      res.status(503).json({ error: 'Bot did not confirm. Check sessions before retrying.' });
+    }
+  });
+}

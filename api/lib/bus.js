@@ -78,3 +78,50 @@ export async function alertMessageRef(eventId) {
   const [channelId, messageId] = v.split(':');
   return { channelId, messageId };
 }
+
+// Only player metadata and delivery status cross the bus. Links stay in the bot.
+const requests = 'handcam:picker:requests';
+const replies = 'handcam:picker:replies';
+const pending = new Map();
+let listener;
+
+export async function askBot(payload) {
+  if (!config.REDIS_URL) throw new Error('Redis unavailable');
+  listener ??= subscribe(replies, ({ id, result }) => pending.get(id)?.(result))
+    .catch(err => { listener = null; throw err; });
+  // Include initial subscription time in the request deadline.
+  const id = crypto.randomUUID();
+  const expires = Date.now() + 15000;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Bot timeout'));
+    }, 15000);
+    pending.set(id, result => {
+      clearTimeout(timer);
+      pending.delete(id);
+      resolve(result);
+    });
+    listener.then(() => {
+      if (pending.has(id)) return publish({ id, expires, payload }, requests);
+    }).catch(err => {
+      clearTimeout(timer);
+      pending.delete(id);
+      reject(err);
+    });
+  });
+}
+
+export function handleBotRequests(handle) {
+  return subscribe(requests, async ({ id, expires, payload }) => {
+    try {
+      if (Date.now() >= expires) return;
+      // Only one bot replica should deliver a given request.
+      if (!await (await connect()).set('handcam:picker:' + id, '1', { NX: true, EX: 30 })) return;
+      if (Date.now() >= expires) return;
+      await publish({ id, result: await handle(payload) }, replies);
+    } catch {
+      await publish({ id, result: { error: 'Discord request failed. Check membership and bot permissions.' } }, replies);
+    }
+  });
+}

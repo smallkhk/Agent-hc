@@ -231,3 +231,25 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
   .reviews { grid-row:1; max-height:230px; overflow:auto; }
   .reviews:not(:has(button)) { display:none; }
 }
+
+#invite {
+  width:min(440px,94vw); max-height:90dvh; margin:auto; padding:22px;
+  border:1px solid var(--line-2); border-radius:16px; background:var(--bg-2); color:var(--text);
+}
+#invite::backdrop { background:#000b; }
+#invite h2 { margin:0; }
+#find-player { display:flex; gap:6px; }
+#invite .input { width:100%; min-width:0; font-size:16px; }
+#players { max-height:32dvh; overflow:auto; margin:12px 0; }
+#players button {
+  display:block; width:100%; text-align:left; padding:12px; cursor:pointer;
+  border:1px solid var(--line); background:var(--surface); overflow-wrap:anywhere;
+}
+#players button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+#invite-note { font-size:.9rem; }
+#invite button:disabled { opacity:.6; cursor:default; }
+.shell, .login { background:var(--arena) center top / cover no-repeat; background-attachment:fixed; }
+.page-head.photo { background:transparent; }
+.reviews { background:#080e16cf; }
+.sidebar { background:linear-gradient(175deg,#0a0e15 45%,#102634db),url('/art/topo.svg') center/cover; }
+.login-photo.photo { background:transparent; }

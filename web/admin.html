@@ -72,10 +72,25 @@
           <h1 class="display" id="page-title">Overview</h1>
           <p class="muted" id="page-sub">All hand cams in this server.</p>
         </div>
+        <button class="btn btn-primary" id="start-cam">+ Start hand cam</button>
         <label class="search"><svg class="i"><use href="/art/icons.svg#ti-search"/></svg><input id="search" class="input" type="search" placeholder="Search player or match" autocomplete="off"></label>
       </header>
 
       <section id="counts" class="kpis" aria-label="Summary"></section>
+      <dialog id="invite" aria-labelledby="invite-title">
+        <h2 id="invite-title">Start hand cam</h2>
+        <p class="muted" id="server-name"></p>
+        <form id="find-player">
+          <input class="input" id="player-query" type="search" aria-label="Player name or Discord ID" placeholder="Name or Discord ID" maxlength="64">
+          <button class="btn btn-ghost">Search</button>
+        </form>
+        <div id="players" aria-label="Discord players"></div>
+        <button id="more" class="btn btn-ghost" hidden>More players</button>
+        <input class="input" id="match-label" placeholder="Match label (optional)" aria-label="Match label" maxlength="100">
+        <p role="status" id="invite-note"></p>
+        <button class="btn btn-primary btn-block" id="send-link" disabled>Send hand cam link</button>
+        <button class="btn btn-ghost btn-block" id="dismiss">Close</button>
+      </dialog>
 
       <div class="monitor">
       <div>
@@ -83,7 +98,7 @@
       <div id="empty" class="empty" hidden>
         <svg class="empty-icon"><use href="/art/icons.svg#ti-binoculars"/></svg>
         <h2 class="display">No hand cams here</h2>
-        <p class="muted">Start one in Discord with <code>/handcam start @player</code> or <code>/handcam lobby start</code>.</p>
+        <p class="muted">Select Start hand cam to invite a player.</p>
       </div>
       </div>
       <aside class="reviews"><h2>Review queue</h2><div id="queue"></div></aside>

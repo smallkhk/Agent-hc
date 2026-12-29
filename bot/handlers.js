@@ -33,7 +33,7 @@ async function requireAdmin(interaction) {
 
 // Creates a session (or a fresh link for one never opened) and DMs the player.
 // Returns { state: 'started' | 'reissued' | 'live', dmOk }.
-async function startFor(guild, user, matchLabel) {
+export async function startFor(guild, user, matchLabel) {
   const existing = await activeSession(guild.id, user.id);
   if (existing && existing.status !== 'pending') return { state: 'live', dmOk: true };
 

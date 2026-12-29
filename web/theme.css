@@ -67,7 +67,7 @@
   --bad: #e2564c;
   --bad-soft: rgb(226 86 76 / 0.15);
   --discord: #5865f2;
-  --brand-bg: none;
+  --brand-bg: url("/art/nv-closeup.jpg");
   --font-display: 'Barlow Condensed', 'Inter Variable', system-ui, sans-serif;
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --radius: 6px;
@@ -245,3 +245,11 @@ svg.i, .i { width: 18px; height: 18px; flex: none; }
   content:"H"; position:absolute; background:var(--bg); font:italic 950 19px/1 sans-serif;
 }
 .btn { clip-path:none; }
+
+/* The artwork sits behind the page only, never over player video. */
+:root {
+  --arena: radial-gradient(ellipse at 95% 0%, #b5ff183c, transparent 54%),
+    radial-gradient(ellipse at 5% 55%, #007e9845, transparent 64%),
+    linear-gradient(110deg, #060912f5, #08111abb 56%, #06101177 90%),
+    var(--brand-bg), linear-gradient(130deg,#13273a,#112614);
+}

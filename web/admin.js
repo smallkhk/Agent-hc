@@ -334,6 +334,77 @@
     loadSessions();
   });
 
+  const dialog = $('invite');
+  const send = $('send-link');
+  const note = $('invite-note');
+  let selected, cursor, generation = 0, sending = false;
+  const request = (action, data) => api('/admin/api/' + action, {
+    method: 'POST', body: JSON.stringify({ guildId: guild, ...data }),
+  });
+
+  async function findPlayers(after) {
+    if (sending) return;
+    const version = ++generation;
+    cursor = null;
+    $('more').hidden = send.disabled = true;
+    selected = null;
+    $('players').replaceChildren();
+    note.textContent = 'Loading players…';
+    try {
+      const result = await request('players', { query: after ? '' : $('player-query').value.trim(), after });
+      if (version !== generation) return;
+      if (!result) return dialog.close();
+      cursor = result.after;
+      $('more').hidden = !cursor;
+      note.textContent = result.players.length ? 'Choose a player to send a private Discord link.' : 'No players found on this page.';
+      for (const player of result.players) {
+        const button = document.createElement('button');
+        button.textContent = player.name + ' · @' + player.username;
+        button.setAttribute('aria-pressed', 'false');
+        button.onclick = () => {
+          if (sending) return;
+          selected = player;
+          for (const item of $('players').children) item.setAttribute('aria-pressed', String(item === button));
+          send.disabled = false;
+          const existing = sessions.find(s => s.discordUserId === player.id && s.status !== 'ended');
+          note.textContent = existing?.status === 'pending'
+            ? 'A new DM will replace the previous link for @' + player.username + '.'
+            : 'Send a private hand cam link to @' + player.username + '?';
+        };
+        $('players').append(button);
+      }
+      $('players').scrollTop = 0;
+    } catch (err) {
+      if (version === generation) note.textContent = err.message;
+    }
+  }
+  $('start-cam').onclick = () => {
+    $('server-name').textContent = $('guild').selectedOptions[0].textContent;
+    $('player-query').value = $('match-label').value = '';
+    dialog.showModal();
+    findPlayers();
+  };
+  $('find-player').onsubmit = e => { e.preventDefault(); findPlayers(); };
+  $('more').onclick = () => findPlayers(cursor);
+  $('dismiss').onclick = () => dialog.close();
+  dialog.oncancel = e => { if (sending) e.preventDefault(); };
+  send.onclick = async () => {
+    if (!selected || sending) return;
+    sending = send.disabled = $('dismiss').disabled = true;
+    note.textContent = 'Sending…';
+    try {
+      const result = await request('start', { playerId: selected.id, matchLabel: $('match-label').value.trim() });
+      if (!result) return dialog.close();
+      note.textContent = result.state === 'live' ? 'Player already has an active session.'
+        : !result.dmOk ? 'Session waiting. DM failed. Ask the player to allow server DMs, then resend.'
+        : 'Private link sent to @' + selected.username + '. Waiting for them to go live.';
+    } catch (err) {
+      note.textContent = err.message;
+    } finally {
+      sending = $('dismiss').disabled = false;
+      loadSessions().catch(() => { note.textContent += ' Refresh the dashboard for status.'; });
+    }
+  };
   async function start() {
     me = await api('/admin/api/me');
     if (!me) return;
