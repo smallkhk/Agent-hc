@@ -125,3 +125,7 @@ export function handleBotRequests(handle) {
     }
   });
 }
+
+export const checkQuota = config.REDIS_URL ? {
+  async eval(...args) { return (await connect()).eval(...args); }
+} : null;

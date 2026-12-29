@@ -1,3 +1,4 @@
+import {choices,fragment,reviewer} from '../lib/groq.js';
 import express from 'express';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
@@ -25,7 +26,7 @@ export function evaluate(run, action, frame) {
   });
 }
 
-export function mountChecks(app,admin,{invite,active}) {
+export function mountChecks(app,admin,{invite,active,redis,cloud=reviewer(redis)}) {
   // One staging API process. No player images in session state.
   const runs = new Map();
   let busy = false;
@@ -59,7 +60,7 @@ export function mountChecks(app,admin,{invite,active}) {
     }
     const s=runs.get(id);
     if(!s||s.guild!==guildId) return res.sendStatus(404);
-    if(action==='cancel'&&!s.submitted){runs.delete(id);return res.json({ok:true});}
+    if(action==='cancel'&&!s.submitted){s.controller?.abort();runs.delete(id);return res.json({ok:true});}
     if(!['reviewed','needs_followup'].includes(action)||s.run.status!=='summary_pending_review'||s.lock)
       return res.sendStatus(409);
     s.lock=true;
@@ -74,11 +75,11 @@ export function mountChecks(app,admin,{invite,active}) {
     const token=req.get('x-check');
     const s=token && [...runs.values()].find(x=>x.token===token);
     if(!s||s.submitted) return res.sendStatus(410);
-    if(action==='withdraw'){runs.delete(s.id);return res.json({ended:true});}
+    if(action==='withdraw'){s.controller?.abort();runs.delete(s.id);return res.json({ended:true});}
     if(s.lock||req.get('x-version')!==String(s.version||0)) return res.sendStatus(409);
-    if(!['consent','ready','frame','skip','submit','match','mismatch','unavailable'].includes(action))
+    if(!['consent','ready','fragment','approve','discard','frame','skip','submit','match','mismatch','unavailable'].includes(action))
       return res.sendStatus(400);
-    const frame=action==='frame';
+    const frame=['frame','fragment'].includes(action);
     if(frame&&(!Buffer.isBuffer(req.body)||req.body.length!==120000||busy)) return res.sendStatus(429);
     if(action==='submit'&&!['none','unavailable','privacy','different version','timing unclear','discuss privately'].includes(req.body.reason))
       return res.sendStatus(400);
@@ -88,13 +89,39 @@ export function mountChecks(app,admin,{invite,active}) {
       if(await active(s.player)) return res.sendStatus(423);
       if(!runs.has(s.id)) return res.sendStatus(410);
       if(action==='ready') return res.json({ok:true});
+      const step=s.run.current+1;
+      const eligible=cloud.enabled && !s.stopped && s.run.status==='retry' && choices[step];
+      if(action==='fragment'){
+        if(!eligible)return res.sendStatus(403);
+        s.crop=null;
+        const crop=await fragment(step,req.body);
+        if(!runs.has(s.id)||res.destroyed)return res.sendStatus(410);
+        s.crop={...crop,id:secret(),until:Date.now()+30000};
+        const id=s.crop.id;
+        setTimeout(()=>{if(s.crop?.id===id)s.crop=null;},30000).unref();
+        return res.json({id,png:crop.png});
+      }
+      const crop=s.crop;
+      s.crop=null;
+      if(action==='discard')return res.json({ok:true});
+      if(action==='approve'){
+        if(!eligible||!crop||crop.id!==req.body.id||req.body.consent!==true||crop.until<=Date.now())
+          return res.sendStatus(403);
+        const controller=new AbortController();
+        s.controller=controller;
+        res.on('close',()=>{if(!res.writableEnded)controller.abort();});
+        const label=await cloud.review(s,step,{...crop,approved:true},controller.signal);
+        if(!runs.has(s.id)||controller.signal.aborted)return res.sendStatus(410);
+        s.run.steps.at(-1).observation.cloudLabel=label;
+        return res.json({label});
+      }
       const result=await evaluate(s.run,action,frame?req.body:undefined);
       if(!runs.has(s.id)||s.until<=Date.now()) return res.sendStatus(410);
       s.run=result.run;
       s.version=(s.version||0)+1;
       if(action==='consent'){s.token=secret();s.until=Date.now()+3600000;}
       if(action==='submit'){s.submitted=true;s.reason=req.body.reason;s.until=Date.now()+86400000;}
-      res.json({...result,version:s.version,token:s.token});
+      res.json({...result,labels:cloud.enabled&&!s.stopped&&s.run.status==="retry"?choices[result.index+1]:undefined,version:s.version,token:s.token});
     } finally {s.lock=false;if(frame){busy=false;req.body.fill(0);}}
   }));
 }

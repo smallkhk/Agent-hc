@@ -9,10 +9,10 @@ function stop(clear=true){
   video.hidden=true;
   if(clear){canvas.hidden=true;ctx.clearRect(0,0,500,240);$('pause').hidden=true;}
 }
-async function post(action,bytes){
+async function post(action,bytes,extra={}){
   const response=await fetch('/api/checks/'+action,{method:'POST',headers:{
     'x-check':token,'x-version':String(version),'Content-Type':bytes?'application/octet-stream':'application/json'
-  },body:bytes||JSON.stringify({reason:$('reason')?.value||'none'})});
+  },body:bytes||JSON.stringify({...extra,reason:$('reason')?.value||'none'})});
   if(!response.ok) throw Error(({410:'Link expired or already used.',423:'End parallel Hand Cam first.',429:'Worker busy. Try again.'})[response.status]||'Unable to check. Retry or skip.');
   return response.json();
 }
@@ -42,7 +42,7 @@ function speak(){
     speechSynthesis.speak(new SpeechSynthesisUtterance($('guide').textContent));
   }
 }
-async function preview(){
+async function preview(cloud=false){
   const ticket=++epoch;
   $('pause').hidden=false;
   await post('ready');
@@ -59,11 +59,12 @@ async function preview(){
     stop(false);
     canvas.hidden=false;
     $('note').textContent='Inspect this strip. Discard if anything private is visible.';
-    button('Approve this strip for local OCR',()=>{
+    button(cloud?'Prepare cropped label locally':'Approve this strip for local OCR',()=>{
       const pixels=ctx.getImageData(0,0,500,240).data;
       const gray=new Uint8Array(120000);
       for(let i=0;i<gray.length;i++)gray[i]=(pixels[i*4]+pixels[i*4+1]*2+pixels[i*4+2])/4;
       pixels.fill(0);
+      if(cloud)return prepare(gray);
       return advance('frame',gray);
     });
     button('Discard',()=>{stop();render();});
@@ -101,7 +102,8 @@ function render(){
   if([1,7].includes(index)){
     $('note').textContent='Camera off. Compare against your registration yourself. Select unavailable without a trusted reference.';
     for(const answer of ['match','mismatch','unavailable'])button(answer,()=>advance(answer));
-  }else button('Authentication finished · Other cameras off · Preview',preview);
+  }else button('Authentication finished · Other cameras off · Preview',()=>preview());
+  if(state.labels)button('Optional Groq review · Frame just one label ('+state.labels.join(', ')+')',()=>preview(true));
   button('Skip as incomplete',()=>advance('skip'));
 }
 $('pause').onclick=()=>{stop();render();};
@@ -114,3 +116,32 @@ $('end').onclick=async()=>{
   catch{$('note').textContent='Withdrawal unconfirmed. Try again.';}
 };
 render();
+
+async function prepare(gray){
+  stop();
+  const ticket=epoch;
+  $('pause').hidden=false;
+  try{
+    const crop=await post('fragment',gray);
+    if(ticket!==epoch||ended)return;
+    const image=new Image();
+    image.src='data:image/png;base64,'+crop.png;
+    image.alt='Exact label for Groq';
+    $('actions').append(image);
+    $('note').textContent='Send only this image to Groq for a second opinion? Decline if it contains anything private. Expires in 30 seconds.';
+    const timer=setTimeout(()=>{if(ticket===epoch){stop();render();}},30000);
+    button('I confirm this label is anonymous · Send to Groq',async()=>{
+      clearTimeout(timer);
+      stop();
+      const {label}=await post('approve',null,{id:crop.id,consent:true});
+      if(ended)return;
+      state.run.steps.at(-1).observation.cloudLabel=label;
+      state.labels=null;
+      render();
+      $('note').textContent='Groq result · '+label+'. Please retry locally or skip for admin review.';
+    });
+    button('Decline',async()=>{clearTimeout(timer);stop();render();await post('discard');});
+  }catch{
+    if(ticket===epoch){stop();render();$('note').textContent='Could not isolate a safe label. Continue locally.';}
+  }finally{gray.fill(0);}
+}
