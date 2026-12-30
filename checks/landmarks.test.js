@@ -33,3 +33,16 @@ assert.equal(predict('Wi-Fi Bluetooth General Software Update AirDrop','','gener
 assert.equal(predict('Wi-Fi Bluetooth Model Name Serial Number','','about'),'seen');
 assert.equal(predict('Model Number iPadOS Version','','about'),'seen');
 assert.equal(predict('General About','','about'),'unknown');
+import {scope,indicators,durationSeconds} from '../web/landmarks.js';
+assert.deepEqual(Object.keys(scope),pages.map(p=>p[0]));
+assert.equal(predict('General About Software Update Model Name Serial Number','About','general'),'wrong');
+assert.equal(predict('General About Software Update Model Name Serial Number','About','about'),'seen');
+assert.equal(predict('General About Software Update','General','about'),'wrong');
+assert.equal(predict('Battery Low Power Mode Screen On Background Activity 20 min','Battery','battery',{duration:true}),'wrong');
+assert.equal(predict('Basic UID History Multiplayer Victory','History','basic'),'wrong');
+assert.deepEqual(indicators('general','TestFlight VPN Open CODM'),[]);
+assert.deepEqual(indicators('store','Call of Duty Activision Open TestFlight'),['game','activision','open']);
+assert.equal(durationSeconds('usage','Other app 40 min\nCODM 1 h 5 min'),3900);
+assert.equal(durationSeconds('history','Time survived 10 min 15 s'),615);
+assert.equal(durationSeconds('activity','Other app 50 min'),undefined);
+assert.equal(durationSeconds('about','CODM 55 min'),undefined);

@@ -433,6 +433,10 @@
             add(line,'b',names[step.key]||step.key);
             add(line,'span',step.status==='incomplete'?'Unclear':'Recognized',step.status==='incomplete'?'unclear':'check-state');
             const tags=Object.entries(step.observation).filter(([,v])=>v===true).map(([key])=>({br:'Battle Royale',mp:'Multiplayer',config:'Config / ESP',game:'Game label',survival:'Time survived'}[key]||key));
+            const o=step.observation;
+            if(o.comparison)add(details,'p',(step.key==='about'?'Device registration':'Registered UID')+' · '+o.comparison);
+            if(o.seconds)add(details,'p','Duration · '+Math.floor(o.seconds/60)+' min '+o.seconds%60+' s');
+            if(o.unverified?.length)add(details,'p','Unverified · '+o.unverified.join(', '),'unclear');
             if(step.observation.cloudLabel)add(details,'p','Groq label · '+step.observation.cloudLabel);
             if(step.observation.tab)add(details,'p',[step.observation.tab,step.observation.date,step.observation.device].join(' · '));
             if(tags.length)add(details,'p','Visible labels · '+tags.join(', '),'muted');

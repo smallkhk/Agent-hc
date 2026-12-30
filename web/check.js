@@ -1,5 +1,5 @@
 import {quad,rectify} from './screen.js';
-import {vector,pages,features,choose,evidence,tab,geometry} from './landmarks.js';
+import {indicators,durationSeconds,vector,pages,features,choose,evidence,tab,geometry} from './landmarks.js';
 (()=>{
 const $=id=>document.getElementById(id), video=document.querySelector('video'), canvas=document.createElement('canvas');
 const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -11,7 +11,7 @@ function loadModel(){
   return inference??=ort.InferenceSession.create('./landmarks.onnx',{executionProviders:['wasm']})
     .catch(()=>{inference=null;throw Error('Could not load the page reader. Check your connection and try again.');});
 }
-const tags={game:/call of duty|\bcodm?\b/,testflight:/testflight/,signed:/signed by/,profile:/configuration profile/,foreground:/foreground|screen active/,background:/background activity/,today:/today/,yesterday:/yesterday/,activision:/activision/,open:/\bopen\b/,get:/\bget\b/,previous:/previous tests/,br:/battle royale/,mp:/multiplayer/,survival:/time survived/,config:/\bconfig\b|\besp\b/};
+
 let token=location.hash.slice(1),version=0,index=0,epoch=0,worker,started=false,ended=false,timer,posting=false;
 const note=t=>$('note').textContent=t;
 function speak(t){
@@ -358,7 +358,7 @@ function sharpenText(){
 async function scan(id){
  const expected=()=>steps[index][0];
  const model=await loadModel();
- let unstable=0,angle=0,misses=0,hits=0,lastReady=Date.now(),lastFrame=null,prior='',attempts=0;
+ let unstable=0,angle=0,misses=0,hits=0,lastReady=Date.now(),lastFrame=null,prior={},attempts=0;
  while(id===epoch&&!ended){
    if(Date.now()-lastReady>10000){await post('ready');lastReady=Date.now();}
    if(id!==epoch)return;
@@ -399,7 +399,8 @@ async function scan(id){
      }
    }
    let input={visual},text='',fields={},reading=null;
-   if(!skip&&!visual.grid&&!(key==='settings'&&visual.network)&&!(key==='general'&&visual.pane)){
+   // Read labels opportunistically without waiting for OCR startup on Home.
+   if(!skip&&(!visual.grid||worker)&&!(key==='settings'&&visual.network)&&!(key==='general'&&visual.pane)){
      if(!worker){await new Promise(r=>setTimeout(r,150));continue;}
      const screen=quad(frame,smallWidth,smallHeight);
      draw(1280);
@@ -431,11 +432,20 @@ async function scan(id){
      if(/enter (your )?(passcode|password)|face id required|verify your identity/.test(text))return pause('Unlock privately before resuming.');
      input=evidence(data,canvas.width,canvas.height);
      Object.assign(input.visual,layout);
-     if(key==='home')input.visual.names=home(text,(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)),canvas.width,canvas.height);
+     if(visual.grid)input.visual.grid=true;
+     if(key==='home'&&!visual.grid)input.visual.names=home(text,(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)),canvas.width,canvas.height);
      if(key==='usage'){
        fields.tab=tab(data,ctx);
        fields.date=/\byesterday\b/.test(text)?'yesterday':/\btoday\b/.test(text)?'today':'unknown';
        fields.device=/all devices/.test(text)?'combined':/this (iphone|ipad|device)/.test(text)?'current':'unknown';
+     }
+     const seconds=durationSeconds(key,data.text);
+     if(seconds)fields.seconds=seconds;
+     if(key==='about'){
+       const {model,serial}=readAbout(data.text);
+       const m=localStorage.getItem('hc_registered_model'),s=localStorage.getItem('hc_registered_serial');
+       fields.comparison=model&&serial&&m&&s?
+         (model.toUpperCase()===m.toUpperCase()&&serial.toUpperCase()===s.toUpperCase()?'match':'mismatch'):'unavailable';
      }
      if(key==='basic'){
        const uid=text.match(/\buid\s*[:#]?\s*(\d{15,22})\b/)?.[1];
@@ -458,13 +468,15 @@ async function scan(id){
    if(ok){angle=turn;misses=0;}
    else misses++;
    if(skip||hits>=2||misses>=9){
-     const labels=Object.keys(tags).filter(k=>tags[k].test(text)&&tags[k].test(prior));
+     const labels=indicators(key,text).filter(k=>prior.labels?.includes(k));
+     if(fields.seconds!==prior.seconds)delete fields.seconds;
+     if(fields.comparison!==prior.comparison)fields.comparison='unavailable';
      if(misses>=9&&!skip&&verdict==='unknown')await optionalReview(id,key);
      if(id!==epoch)return;
      candidate=null;
      await report(hits>=2&&!skip?'seen':'unclear',labels,id,fields);
      if(id!==epoch)return;
-     hits=misses=attempts=0;prior='';lastFrame=null;
+     hits=misses=attempts=0;prior={};lastFrame=null;
    }else if(ok)note('Hold steady…');
    else if(misses>=3*(attempts+1)&&attempts<2){
      attempts++;
@@ -472,7 +484,7 @@ async function scan(id){
      const tip=verdict==='wrong'?steps[index][2]:!selected?'Select Day, today and this device.':attempts===1?'Move closer and reduce glare.':'Adjust the angle and scroll slowly.';
      note(tip);speak(tip);
    }
-   prior=text;
+   prior=hits?{...fields,labels:indicators(key,text)}:{};
    await new Promise(r=>setTimeout(r,180));
  }
 }

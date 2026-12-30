@@ -62,7 +62,7 @@ export function features({text='',titles=[],visual={}}){
     case 'home':ok=a||b||c&&d;break;
     case 'settings':ok=a||(b&&c)||ok&&(b||c||d||e||f||g||header)&&!visual.pane;break;
     case 'general':ok=a||(c&&(d||e||f))||(b&&(c||d||e||f))||(header&&(c||d||e||f));break;
-    case 'about':ok=[a,b,c,d].filter(Boolean).length>=2||ok&&(a||b||c||d);break;
+    case 'about':ok=[a,b,c,d].filter(Boolean).length>=2||header&&(a||b||c||d)&&(e||f);break;
     case 'screen':ok=ok&&(a||b||c||d);break;
     case 'usage':ok=(a&&b&&has(words,'screen time')&&(g||e||f||has(words,'daily average')))||(a||b)&&(c||d||f)&&(g||e||f);break;
     case 'detail':ok=a&&b&&(has(words,'screen time')||has(words,'daily average')||g)&&!has(words,'most used')&&!has(words,'open');break;
@@ -85,6 +85,12 @@ export function features({text='',titles=[],visual={}}){
    return {key,ok:Boolean(ok),vector:[+header,...flags.map(Number),...Array(12-flags.length).fill(0)]};
  });
  // The iPad sidebar persists when a more specific pane is open.
+ const at=key=>rows.find(row=>row.key===key);
+ if(at('about').ok)at('general').ok=false;
+ if(at('usage').ok||at('detail').ok)at('screen').ok=false;
+ if(at('activity').ok)at('battery').ok=false;
+ if(at('history').ok)at('basic').ok=false;
+ if(at('fileSearch').ok)at('files').ok=false;
  if(rows.slice(2,12).some(r=>r.ok))rows[1].ok=false;
  return rows;
 }
@@ -139,4 +145,39 @@ export function geometry(ctx){
  }
  return {chart:rows.filter(n=>n>=6).length>=4,list:cols.slice(0,45).some(n=>n>rows.length*.13),
  cards:rows.filter(n=>n>=2).length>rows.length*.22,buttons:cols.slice(97).some(n=>n>rows.length*.08)};
+}
+
+// Only these normalized observations may leave a recognized page.
+export const scope={
+ home:'game testflight esign mango duplicate',settings:'',general:'',about:'',
+ screen:'',usage:'game today yesterday',detail:'game activision games adult',
+ battery:'',activity:'game foreground background deleted today yesterday',
+ profiles:'profile signed beta vpn empty',apps:'game testflight esign mango',hidden:'game testflight esign mango empty',
+ search:'game',store:'game activision get open',lobby:'mp br',basic:'',
+ history:'br mp survival today yesterday',flightStore:'get open',flight:'previous current game empty',
+ shortcuts:'game config',files:'',fileSearch:'config package empty'
+};
+export function indicators(key,raw){
+ const text=raw.toLowerCase();
+ const game=/call of duty|\bcodm?\b/;
+ const rules={game,testflight:/test\s*flight/,esign:/\be\s*sign\b/,mango:/\bmango\b/,
+ duplicate:(text.match(/call of duty|\bcodm\b/g)||[]).length>1,
+ signed:/signed by/,profile:/configuration profile|installed profile/,beta:/apple.*beta/,
+ vpn:/vpn\s+connected/,empty:/no (hidden apps|apps|results|profiles|configuration profiles)/,
+ foreground:/foreground|screen active|screen on/,background:/background activity/,deleted:/recently deleted/,
+ today:/\btoday\b/,yesterday:/\byesterday\b/,activision:/activision/,games:/\bgames\b/,adult:/18\s*\+/,
+ open:/\bopen\b/,get:/\bget\b/,previous:/previous tests|previously tested/,current:/currently testing|current tests/,
+ br:/battle royale/,mp:/multiplayer/,survival:/time survived|survival time/,
+ config:(key==='fileSearch'||game.test(text))&&/\b(config|esp)\b/.test(text),package:/\.(ipa|dylib|deb)\b/};
+ return scope[key].split(' ').filter(k=>k&&(rules[k]===true||rules[k]?.test?.(text)));
+}
+export function durationSeconds(key,raw){
+ if(!['usage','detail','activity','history'].includes(key))return;
+ for(const line of raw.toLowerCase().split('\n')){
+   if(!(key==='history'?/time survived|duration|survival time/:/call of duty|\bcodm?\b/).test(line))continue;
+   const matches=[...line.matchAll(/\b(\d{1,3})\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/g)];
+   if(!matches.length||matches.length>3)continue;
+   const seconds=matches.reduce((s,[,n,u])=>s+Number(n)*({h:3600,m:60,s:1}[u[0]]),0);
+   if(seconds>0&&seconds<=86400)return seconds;
+ }
 }
