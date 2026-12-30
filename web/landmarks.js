@@ -8,7 +8,7 @@ export function vector(rows,text=''){
 export const pages=[
  ['home','Show your Home Screen.','','#grid|#dock|#names|search'],
  ['settings','Open Settings.','settings','#network|wi fi|bluetooth|airplane mode|cellular/mobile data|personal hotspot|icloud/apple account|notifications|battery|screen time|general'],
- ['general','Tap General.','general','#pane|about|software update|airdrop|background app refresh|ipad storage/iphone storage|airplay'],
+ ['general','Tap General.','general','#pane|about|software update|airdrop/air drop|background app refresh|ipad storage/iphone storage|airplay'],
  ['about','Tap About. Show the labels at the top.','about','model name|model number|serial number|ios version/ipados version/ipad os version|capacity|available'],
  ['screen','Open Screen Time.','screen time','see all app/see all activity|downtime|app limits|always allowed|#chart'],
  ['usage','Show all activity. Select Day, today and this device.','app website activity/screen time','day|week|most used|show more|#duration|#chart|today/yesterday'],
@@ -29,7 +29,7 @@ export const pages=[
  ['files','Open Files and tap Browse.','browse/files','browse|recents|locations|on my ipad/on my iphone|icloud drive|search'],
  ['fileSearch','Search Files for COD. Only show game related results.','search','cod/codm/call of duty|search|no results/results|#list|on my ipad/on my iphone|#query']
 ];
-const norm=t=>t.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/test flight/g,'testflight').replace(/[^a-z0-9]+/g,' ').trim();
+const norm=t=>t.replace(/ipad\s*os|ios\b/gi,s=>s.toLowerCase()).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/test flight/g,'testflight').replace(/[^a-z0-9]+/g,' ').trim();
 function near(a,b){
  if(a===b)return true;
  if(b.length<5||Math.abs(a.length-b.length)>1)return false;
@@ -49,7 +49,7 @@ function has(words,term){
 }
 export function features({text='',titles=[],visual={}}){
  const clean=norm(text),words=clean.split(' ');
- return pages.map(([key,,title,groups])=>{
+ const rows=pages.map(([key,,title,groups])=>{
    const header=!!title&&titles.some(t=>title.split('/').some(a=>near(norm(t),a)));
    const flags=groups.split('|').map(g=>g.split('/').some(a=>a.startsWith('#')?visual[a.slice(1)]===true:has(words,a)));
    const [a,b,c,d,e,f,g]=flags;
@@ -60,9 +60,9 @@ export function features({text='',titles=[],visual={}}){
    let ok=flags.filter(Boolean).length>=(header?2:3);
    switch(key){
     case 'home':ok=a||b||c&&d;break;
-    case 'settings':ok=a||ok&&(b||c||d||e||f||g||header)&&!visual.pane;break;
-    case 'general':ok=a||(b&&(c||d||e||f))||(header&&(c||d||e||f));break;
-    case 'about':ok=ok&&(a||b||c||d);break;
+    case 'settings':ok=a||(b&&c)||ok&&(b||c||d||e||f||g||header)&&!visual.pane;break;
+    case 'general':ok=a||(c&&(d||e||f))||(b&&(c||d||e||f))||(header&&(c||d||e||f));break;
+    case 'about':ok=[a,b,c,d].filter(Boolean).length>=2||ok&&(a||b||c||d);break;
     case 'screen':ok=ok&&(a||b||c||d);break;
     case 'usage':ok=(a&&b&&has(words,'screen time')&&(g||e||f||has(words,'daily average')))||(a||b)&&(c||d||f)&&(g||e||f);break;
     case 'detail':ok=a&&b&&(has(words,'screen time')||has(words,'daily average')||g)&&!has(words,'most used')&&!has(words,'open');break;
@@ -84,6 +84,9 @@ export function features({text='',titles=[],visual={}}){
    }
    return {key,ok:Boolean(ok),vector:[+header,...flags.map(Number),...Array(12-flags.length).fill(0)]};
  });
+ // The iPad sidebar persists when a more specific pane is open.
+ if(rows.slice(2,12).some(r=>r.ok))rows[1].ok=false;
+ return rows;
 }
 export function choose(rows,scores,expected){
  const ranked=rows.map((r,i)=>({...r,score:scores[i]})).filter(r=>r.ok&&r.score>=1.95).sort((a,b)=>b.score-a.score);

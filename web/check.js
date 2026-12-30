@@ -367,7 +367,7 @@ async function scan(id){
    const key=expected();
    const found=index>=1&&index<=11?menuAngle(video,vw,vh,angle):null;
    if(found)angle=found.turn;
-   const turn=!found&&misses>=2?(angle+[3,1,2,0][(misses-2)%4])%4:angle;
+   const turn=!found&&!hits&&misses>=2?(angle+[3,1,2,0][(misses-2)%4])%4:angle;
    const draw=n=>orient(video,vw,vh,turn,n);
    draw(96);
    const smallWidth=canvas.width,smallHeight=canvas.height;
@@ -399,7 +399,7 @@ async function scan(id){
      }
    }
    let input={visual},text='',fields={},reading=null;
-   if(!skip&&!visual.grid&&!visual.network&&!visual.pane){
+   if(!skip&&!visual.grid&&!(key==='settings'&&visual.network)&&!(key==='general'&&visual.pane)){
      if(!worker){await new Promise(r=>setTimeout(r,150));continue;}
      const screen=quad(frame,smallWidth,smallHeight);
      draw(1280);
@@ -455,14 +455,14 @@ async function scan(id){
    const selected=key!=='usage'||fields.tab==='day'&&fields.date==='today'&&fields.device==='current';
    const ok=verdict==='seen'&&selected;
    hits=ok?hits+1:0;
-   if(ok)angle=turn;
+   if(ok){angle=turn;misses=0;}
    else misses++;
-   if(skip||hits>=3||misses>=9){
+   if(skip||hits>=2||misses>=9){
      const labels=Object.keys(tags).filter(k=>tags[k].test(text)&&tags[k].test(prior));
      if(misses>=9&&!skip&&verdict==='unknown')await optionalReview(id,key);
      if(id!==epoch)return;
      candidate=null;
-     await report(hits>=3&&!skip?'seen':'unclear',labels,id,fields);
+     await report(hits>=2&&!skip?'seen':'unclear',labels,id,fields);
      if(id!==epoch)return;
      hits=misses=attempts=0;prior='';lastFrame=null;
    }else if(ok)note('Hold steady…');
