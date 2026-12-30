@@ -1,9 +1,16 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Automatic Checks</title><link rel="stylesheet" href="theme.css">
-<style>main{max-width:640px;margin:auto;padding:24px}button,select{margin:6px 0;padding:14px;border-radius:12px;font:inherit}button{background:var(--accent,#bf5);color:black}video,canvas{width:100%;aspect-ratio:500/240;object-fit:cover}p{line-height:1.5}#end{background:#ffd4cf}[hidden]{display:none}</style>
-<main><p class="label">HAND CAM / AUTOMATIC CHECKS</p><h1 id="title">Private device check</h1>
-<p id="guide">Use a second phone. End all other cameras first and cover the lens. Each approved strip goes to this server for OCR and page recognition. No recording. Optional Groq review requires separate approval of an isolated label. Admins see submitted findings for up to 24 hours. Skips are incomplete and never trigger penalties.</p>
-<p>Keep passwords, notifications, identifiers and unrelated content outside the strip. Stop before authentication. Resume manually only when safe.</p>
-<video muted autoplay playsinline hidden></video><canvas width="500" height="240" hidden></canvas>
-<p role="status" id="note"></p><div id="actions"></div>
-<button id="pause" hidden>Stop camera and clear</button> <button id="end">Withdraw</button></main><script type="module" src="check.js"></script></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>Automatic Checks</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b0e;color:#fff;font:16px/1.4 system-ui}main{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1250px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));gap:10px}
+header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}small{color:#ceff40;letter-spacing:.1em;font-weight:700}progress{flex:1;accent-color:#ceff40;height:6px}h1,p{margin:0}h1{font-size:clamp(19px,3vh,28px);line-height:1.18}#intro{margin:auto 0;max-width:38em}#intro p{margin:16px 0}video{display:block;width:100%;min-height:0;flex:1;object-fit:contain;background:#000;border-radius:12px}button{padding:13px 18px;border-radius:12px;border:none;font:inherit;font-weight:600;background:#303438;color:#fff}#go{background:#ceff40;color:#111}#note{color:#d0d7df;font-size:.93rem}#end{margin-left:auto}button:disabled{opacity:.6}[hidden]{display:none!important}@media(orientation:landscape) and (max-height:550px){main{display:grid;grid-template-columns:55% 1fr;grid-template-rows:auto auto 1fr auto;overflow:auto}video{grid-column:1;grid-row:1/5;height:100%}#intro{grid-column:1/3}button{padding:8px}}
+</style>
+<main><header><small id="stage">AUTOMATIC CHECKS · QUICK</small><progress max="22" value="0"></progress></header>
+<h1 id="guide">Point your camera at the gaming device</h1>
+<div id="intro"><p>Show the whole screen. Follow the voice prompts. If a page cannot be shown, choose Unavailable. You can return to the game after the last step.</p>
+<p>Screen reading runs on this phone. Admins can watch and replay the checklist. No full video is recorded. Pause before unlocking, signing in or showing private information.</p>
+<p>End any other Hand Cam first. You can withdraw at any time.</p><label><input id="share" type="checkbox"> Allow admins to see and replay small menu icon and public label crops for up to 24 hours.</label><p><label><input type="checkbox" id="cloud"> Offer optional Groq review for unclear public labels. I will approve each crop.</label></p></div>
+<dialog id="review-crop"><form method="dialog"><p>Is this public label free of private information? Groq can read it for admin review.</p><img style="max-width:100%" alt="Exact label"><button value="decline">Keep local</button><button value="approve">Send label to Groq</button></form></dialog>
+<video hidden autoplay playsinline muted></video>
+<p id="note" role="status">Checking invitation…</p>
+<footer><button id="go" hidden>Agree and start</button><button id="skip" hidden>Unavailable</button><button id="pause" hidden>Pause</button><button id="end" hidden>Withdraw</button></footer></main>
+<script defer src="ocr/tesseract.min.js"></script><script defer src="ort/ort.wasm.min.js"></script><script type="module" src="check.js?v=9"></script></html>

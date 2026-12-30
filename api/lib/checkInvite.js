@@ -14,7 +14,7 @@ export async function invite(guild,player,token){
   if(member.user.bot||member.user.id!==player) throw Error('Invalid member');
   const channel=await discord('/users/@me/channels',{recipient_id:player});
   await discord('/channels/'+channel.id+'/messages',{
-    content:'Private Automatic Check · Open on a second device within 15 minutes. Participation is optional. Do not forward. '+new URL('/check.html#'+token,config.PUBLIC_URL).href,
+    content:'Private Automatic Check · Open on a second device within 15 minutes. Participation is optional. Do not forward. '+new URL((process.env.CHECKS_PREVIEW==='1'?'/checks/':'/')+'check.html#'+token,config.PUBLIC_URL).href,
     flags:4,allowed_mentions:{parse:[]}
   });
 }

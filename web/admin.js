@@ -1,8 +1,24 @@
 // Admin dashboard: live grid of hand cams, session detail with live view, timeline and recordings.
 (() => {
   'use strict';
-  const { Room, RoomEvent, Track } = LivekitClient;
   const $ = (id) => document.getElementById(id);
+  const preview = location.pathname.startsWith('/checks/');
+  if(preview){
+    $('start-cam').hidden=true;
+    $('checks').open=true;
+    document.body.classList.add('checks-view');
+    $('tabs').hidden=true;
+    $('counts').hidden=true;
+    document.querySelector('.monitor').style.display='none';
+    document.querySelector('.search').style.display='none';
+    $('page-title').textContent='Automatic Checks';
+    $('page-sub').textContent='22 screens · End Hand Cam first. Results expire after 24 hours or a restart.';
+    const login=document.querySelector('a[href="/auth/login"]');
+    login.target='_blank';
+    login.rel='noopener';
+    document.querySelector('.login-card .fine').textContent='Sign in in the new tab, then return here and reload.';
+  }
+  const { Room, RoomEvent, Track } = LivekitClient;
 
   const RULE_TEXT = {
     SCREEN_CUT_OFF: 'Screen partly out of frame',
@@ -60,6 +76,7 @@
   const playerName = (s) => s.playerName || `User ${s.discordUserId}`;
 
   async function api(path, init = {}) {
+    if(preview && path==='/admin/api/checks') path='./admin/api/checks';
     const r = await fetch(path, {
       ...init,
       credentials: 'same-origin',
@@ -100,6 +117,7 @@
   // --- grid ---------------------------------------------------------------------------------
 
   async function loadSessions() {
+    if(preview)return;
     if (!guild) return;
     const body = await api(`/admin/api/sessions?guild=${guild}`);
     if (!body) return;
@@ -383,30 +401,115 @@
   async function refreshChecks(){
     const server = guild;
     const target = $('findings');
-    target.replaceChildren();
-    $('checks').hidden = true;
+    if(target.dataset.guild!==server){target.replaceChildren();target.dataset.guild=server;}
     try {
       const result = await request('checks',{action:'list'});
       if(server !== guild || !result?.items) return;
       $('checks').hidden = false;
-      target.textContent = result.items.length ? '' : 'No checks yet.';
-      for(const item of result.items){
-        const row=document.createElement('article');
-        row.textContent=item.player+' · '+item.status+' · '+(item.reason||'');
-        for(const step of item.steps){
-          const line=document.createElement('p');
-          line.textContent=[step.ended,step.key,step.status,step.confidence,JSON.stringify(step.observation)].join(' · ');
-          row.append(line);
-        }
+      const names={screen:'Screen Time',detail:'App usage',activity:'Battery activity',hidden:'Hidden Apps',search:'Store search',lobby:'CODM lobby',flightStore:'TestFlight listing',fileSearch:'Files search',home:'Home Screen',settings:'Settings',general:'General',about:'About',usage:'Screen Time activity',battery:'Battery',profiles:'VPN & Device Management',apps:'Apps',store:'App Store',basic:'Player profile',history:'Match history',flight:'TestFlight',shortcuts:'Shortcuts',files:'Files'};
+      const states={reviewed:'Reviewed',needs_followup:'Follow-up requested',summary_pending_review:'Ready for review',invited:'Invitation sent',consent:'Started',step_active:'In progress'};
+      function add(parent,tag,text,cls=''){
+        const el=document.createElement(tag);
+        el.className=cls;el.textContent=text;parent.append(el);return el;
+      }
+      target.replaceChildren();
+      if(!result.items.length)add(target,'p','No checks yet. Invite a player to begin.','muted');
+      for(const item of [...result.items].sort((a,b)=>Number(a.status==='reviewed')-Number(b.status==='reviewed'))){
+        const row=add(target,'article','','check-card');
+        const head=add(row,'header','','check-row');
+        add(head,'strong','Player · '+item.player);
+        add(head,'span',states[item.status]||'In progress','check-state');
+        if(item.steps.length){
+          const missing=item.steps.filter(step=>step.status==='incomplete');
+          const seen=item.steps.length-missing.length;
+          add(row,'h3',item.summary?.assessment||(missing.length?'Incomplete evidence':'Review findings'));
+          add(row,'p',seen+' of '+item.steps.length+' attempted screens recognized'+(missing.length?' · Unclear: '+missing.map(s=>names[s.key]).join(', '):''),'muted');
+          for(const f of item.summary?.findings||[])add(row,'p',f);
+          const details=add(row,'details','');
+          add(details,'summary','View timeline');
+          for(const step of item.steps){
+            const line=add(details,'div','','check-row');
+            add(line,'time',new Date(step.ended).toLocaleTimeString());
+            add(line,'b',names[step.key]||step.key);
+            add(line,'span',step.status==='incomplete'?'Unclear':'Recognized',step.status==='incomplete'?'unclear':'check-state');
+            const tags=Object.entries(step.observation).filter(([,v])=>v===true).map(([key])=>({br:'Battle Royale',mp:'Multiplayer',config:'Config / ESP',game:'Game label',survival:'Time survived'}[key]||key));
+            if(step.observation.cloudLabel)add(details,'p','Groq label · '+step.observation.cloudLabel);
+            if(step.observation.tab)add(details,'p',[step.observation.tab,step.observation.date,step.observation.device].join(' · '));
+            if(tags.length)add(details,'p','Visible labels · '+tags.join(', '),'muted');
+          }
+        }else if(item.progress)add(row,'p',item.progress+' screens processed');
+        const playback=add(row,'section','','playback');
+        const launch=add(playback,'button',item.steps.length?'Replay check':'Watch live progress','btn btn-primary');
+        launch.onclick=async()=>{
+          launch.disabled=true;
+          const panel=add(playback,'div','','check-player');
+          const heading=add(panel,'h3','Connecting…');
+          const image=add(panel,'canvas','');
+          image.width=192;image.height=48;image.hidden=true;
+          const caption=add(panel,'p','','muted');
+          const slider=add(panel,'input','');
+          slider.type='range';slider.min=0;slider.value=0;slider.hidden=true;
+          slider.setAttribute('aria-label','Replay position');
+          const pause=add(panel,'button','Pause','btn btn-ghost');
+          pause.hidden=true;
+          let timer,closed=false,steps=[],position=0;
+          add(panel,'button','Close','btn btn-ghost').onclick=()=>{
+            closed=true;clearTimeout(timer);panel.remove();launch.disabled=false;
+          };
+          function show(i){
+            const step=steps[i];
+            if(!step)return;
+            position=i;slider.value=i;
+            heading.textContent=names[step.key]+' · '+(step.status==='incomplete'?'Unclear':'Recognized');
+            caption.textContent=new Date(step.ended).toLocaleTimeString()+(step.crop?' · Menu detail':' · Step only');
+            image.hidden=!step.crop;
+            if(step.crop){
+              const ctx=image.getContext('2d'),pixel=ctx.createImageData(192,48),raw=atob(step.crop);
+              for(let j=0;j<raw.length;j++){
+                pixel.data.fill(raw.charCodeAt(j),j*4,j*4+3);
+                pixel.data[j*4+3]=255;
+              }
+              ctx.putImageData(pixel,0,0);
+            }
+          }
+          function play(){
+            if(closed||!panel.isConnected)return;
+            show(position);
+            if(position>=steps.length-1){pause.textContent='Replay';return;}
+            timer=setTimeout(()=>{position++;play();},1600);
+          }
+          slider.oninput=()=>{clearTimeout(timer);show(Number(slider.value));pause.textContent='Play';};
+          pause.onclick=()=>{
+            clearTimeout(timer);
+            if(pause.textContent==='Pause'){pause.textContent='Play';return;}
+            if(position===steps.length-1)position=0;
+            pause.textContent='Pause';play();
+          };
+          async function load(){
+            if(closed||!panel.isConnected||server!==guild)return;
+            try{
+              const data=!item.playable?{steps:item.steps,done:true}:await request('checks',{action:'playback',id:item.id});
+              if(closed||!panel.isConnected||server!==guild)return;
+              steps=data.steps;
+              if(data.done){
+                if(!steps.length){heading.textContent='No steps recorded';return;}
+                slider.max=steps.length-1;
+                slider.hidden=pause.hidden=false;
+                play();return;
+              }
+              show(steps.length-1);
+              heading.textContent='Live · '+(names[data.current]||'Waiting for player');
+              caption.textContent=steps.length?'Latest result · '+names[steps.at(-1).key]+' · '+(steps.at(-1).status==='incomplete'?'Unclear':'Recognized'):'Waiting for first result';
+              timer=setTimeout(load,1500);
+            }catch{heading.textContent='Session unavailable';}
+          }
+          await load();
+        };
         const actions=item.status==='summary_pending_review'?['reviewed','needs_followup']:item.steps.length?[]:['cancel'];
         for(const action of actions){
-          const b=document.createElement('button');
-          b.className='btn btn-ghost';
-          b.textContent=action.replace('_',' ');
+          const b=add(row,'button',({reviewed:'Mark reviewed',needs_followup:'Request follow-up',cancel:'Cancel check'})[action],'btn btn-ghost');
           b.onclick=async()=>{try{await request('checks',{id:item.id,action});}finally{refreshChecks();}};
-          row.append(b);
         }
-        target.append(row);
       }
     } catch { if(server===guild) target.textContent='Checks unavailable.'; }
   }
@@ -467,6 +570,12 @@
     $('guild').disabled = me.guilds.length < 2;
     await loadSessions();
 
+    if(preview){
+      setInterval(()=>{
+        if(!document.hidden&&!dialog.open&&!document.querySelector('.check-player, #findings details[open]'))refreshChecks();
+      },10000);
+      return;
+    }
     // Live updates; the 15 s poll covers a dropped socket.
     const socket = io({ path: '/admin/socket' });
     socket.on('session', () => loadSessions());

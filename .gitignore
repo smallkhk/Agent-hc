@@ -14,3 +14,8 @@ worker/models/*.json
 !worker/models/metrics.json
 .venv-train/
 /handcam-training-data.zip
+
+# Local, reproducible browser runtimes and generated training candidates
+/ort
+/ocr
+/checks/candidate.onnx

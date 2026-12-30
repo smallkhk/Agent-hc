@@ -253,3 +253,24 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .reviews { background:#080e16cf; }
 .sidebar { background:linear-gradient(175deg,#0a0e15 45%,#102634db),url('/art/topo.svg') center/cover; }
 .login-photo.photo { background:transparent; }
+
+.checks-view .main {background:#101410;min-height:100dvh}
+.checks-view .page-head {background:#192016;border:1px solid #38432e}
+.checks-view .page-head::after,.checks-view .page-head::before,.checks-view #checks>summary {display:none}
+#checks {margin:22px 0}
+#findings {display:grid;gap:16px;margin-top:20px}
+.check-card {background:#1b201a;padding:clamp(16px,3vw,28px);border:1px solid #363e32;border-radius:18px;overflow-wrap:anywhere}
+.check-card h3 {font-size:1.3rem;margin:18px 0 6px}
+.check-card p {margin:6px 0}
+.check-card details {margin:18px 0}
+.check-card summary {cursor:pointer;font-weight:600;padding:8px 0}
+.check-row {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px 0;border-bottom:1px solid #383f33}
+.check-row span {margin-left:auto}
+.check-row time {color:#abb4a5;font-variant-numeric:tabular-nums}
+.check-state {color:var(--accent)}
+.check-row .unclear {color:#ffcb7e}
+.check-card .btn {margin:5px 8px 0 0}
+.playback {margin-top:14px}
+.check-player {padding:16px;margin-top:10px;border-radius:12px;background:#0c110c}
+.check-player input {width:100%;accent-color:var(--accent)}
+.check-player canvas {width:min(100%,384px);border-radius:8px}

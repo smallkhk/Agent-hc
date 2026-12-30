@@ -1,0 +1,47 @@
+import {pages} from '../../web/landmarks.js';
+export const order=pages.map(p=>p[0]);
+const tags='game testflight signed profile foreground background today yesterday activision open get previous br mp survival config'.split(' ');
+export function guided(s,body){
+  const index=s.run.steps.length,key=order[index];
+  if(!s.run.consent||!key||body?.key!==key||!['seen','unclear','timeout'].includes(body.result)
+    ||!Array.isArray(body.tags)||body.tags.length>tags.length||body.tags.some(x=>!tags.includes(x)))return false;
+  const ended=new Date().toISOString();
+  const observation={source:'device hint'};
+  if(key==='usage'){
+    const {tab,date,device}=body.fields||{};
+    if(['day','week','unknown'].includes(tab))observation.tab=tab;
+    if(['today','yesterday','unknown'].includes(date))observation.date=date;
+    if(['current','combined','unknown'].includes(device))observation.device=device;
+    if(body.result==='seen'&&(tab!=='day'||date!=='today'||device!=='current'))return false;
+  }
+  if(body.result==='seen'){
+    observation.page=key;
+    if(['basic','about'].includes(key))observation.comparison=key==='basic'&&['match','mismatch'].includes(body.fields?.comparison)?body.fields.comparison:'unavailable';
+    else for(const tag of body.tags)observation[tag]=true;
+  }
+  s.run.steps.push({key,started:s.started||ended,ended,status:body.result==='seen'?'needs_review':'incomplete',confidence:'low',observation});
+  s.started=ended;
+  s.version++;
+  s.run.status='step_active';
+  if(index===order.length-1){
+    s.submitted=true;
+    s.reason='Guided review';
+    const missing=s.run.steps.filter(row=>row.status==='incomplete').map(row=>row.key);
+    const findings=[];
+    for(const {key,observation:o} of s.run.steps){
+      if(o.comparison==='mismatch')findings.push('UID mismatch reported by player device. Confirm registration manually.');
+      if(o.comparison==='unavailable')findings.push(key==='about'?'Device registration could not be compared':'Player UID could not be compared');
+      if(key==='profiles'&&o.profile)findings.push('Configuration profile label seen. Check its purpose.');
+      if(key==='store'&&o.page&&!o.activision)findings.push('Store publisher not read');
+      if(key==='flight'&&o.previous)findings.push('Previous Tests label seen. No installation confirmed.');
+      if(['files','shortcuts'].includes(key)&&o.config)findings.push('Config or ESP text visible in '+key+'. Check context.');
+    }
+    if(missing.length) findings.push('Some requested pages could not be confirmed');
+    s.summary={missing,findings,recognized:order.length-missing.length,
+      assessment:missing.length?'Incomplete evidence':findings.length?'Follow-up suggested':'No flagged labels'};
+
+    s.until=Date.now()+86400000;
+    s.run.status='summary_pending_review';
+  }
+  return true;
+}
